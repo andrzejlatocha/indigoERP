@@ -23,10 +23,13 @@
 }
 
 .home-page.main-image::before {
-    /* fixed: .home-page ma overflow:hidden i obcinał tło; teraz obraz sięga całej wysokości widoku, także pod stopkę. */
+    /* fixed: .home-page ma overflow:hidden i obcinał tło; obraz sięga od pod nagłówek do dołu widoku, także pod stopkę. */
     position: fixed;
     z-index: -1;
-    inset: 0;
+    top: 3.5rem;
+    right: 0;
+    bottom: 0;
+    left: 0;
     content: "";
     background: linear-gradient(rgba(10, 19, 32, 0.36), rgba(10, 19, 32, 0.46)), url("images/hutaIT.png") center / cover no-repeat;
     filter: blur(4px);
