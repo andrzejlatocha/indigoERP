@@ -105,6 +105,7 @@ namespace indigoERP.Api.Data
         public virtual DbSet<Wojewodztwo> Wojewodztwo { get; set; }
         public virtual DbSet<Zadanie> Zadanie { get; set; }
         public virtual DbSet<ZadanieUzytkownik> ZadanieUzytkownik { get; set; }
+        public virtual DbSet<IntegracjaKlucz> IntegracjaKlucz { get; set; }
         public virtual DbSet<Zdarzenie> Zdarzenie { get; set; }
         public virtual DbSet<ZdarzenieUzytkownik> ZdarzenieUzytkownik { get; set; }
 
