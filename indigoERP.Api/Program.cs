@@ -58,6 +58,7 @@ MapMonitoringEnvVar("indigoERP_MonitoringSqlLogin", "appSettings:MonitoringSqlLo
 MapMonitoringEnvVar("indigoERP_MonitoringSqlPassword", "appSettings:MonitoringSqlPassword");
 MapMonitoringEnvVar("indigoERP_JwtKey", "Jwt:Key");
 MapMonitoringEnvVar("indigoERP_ApiKey", "appSettings:ApiKey");
+MapMonitoringEnvVar("kaizenITSM_indigoERP_ServiceClient", "appSettings:IntegracjaKaizenKey");
 // InternalSso to jedyny wyjątek od konwencji "indigoERP_" powyżej — to celowo JEDNA, wspólna
 // zmienna systemowa, z której korzystają wszystkie aplikacje na tym serwerze (nie per-appka).
 MapMonitoringEnvVar("InternalSso", "InternalSso:Key");
@@ -102,6 +103,7 @@ services.AddHttpClient();
 services.AddSingleton<IMicrosoftGraphUserService, MicrosoftGraphUserService>();
 services.AddSingleton<IEpicaHrServiceTokenProvider, EpicaHrServiceTokenProvider>();
 services.AddScoped<IEpicaHrPracownikEmailClient, EpicaHrPracownikEmailClient>();
+services.AddScoped<indigoERP.Api.Integracja.IntegracjaZapisService>();
 services.AddSingleton<IAtacamaServiceTokenProvider, AtacamaServiceTokenProvider>();
 services.AddHttpClient("atacamaDMSPolecenia", client => client.Timeout = TimeSpan.FromSeconds(60));
 services.AddScoped<IAtacamaPolecenieClient, AtacamaPolecenieClient>();
