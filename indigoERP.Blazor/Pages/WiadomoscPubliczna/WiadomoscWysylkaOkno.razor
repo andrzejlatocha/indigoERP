@@ -323,6 +323,8 @@
         if (wynik is string html && !string.IsNullOrWhiteSpace(html))
         {
             tresc = html;
+            // Zamknięcie okna importu odbywa się w innym komponencie, więc bez tego przycisk Zapisz i edytor nie odświeżą się.
+            await InvokeAsync(StateHasChanged);
         }
     }
 
