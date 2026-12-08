@@ -7,7 +7,7 @@ namespace indigoERP.Api.Services;
 
 /// <summary>
 /// Wywołania atacamaDMS.Api dla przepisów wewnętrznych (biblioteka 13). Token serwisowy z rolą HCZ-atacamaDMS-Integracja-indigoERP.
-/// Adres bazowy z konfiguracji AtacamaDms:BaseUrl (np. https://app.hcz.com.pl:9210/api/).
+/// Adres bazowy z konfiguracji appSettings:AtacamaApiUrl (np. https://app.hcz.com.pl:9210/Api/).
 /// </summary>
 public interface IAtacamaPolecenieClient
 {
@@ -94,11 +94,11 @@ public sealed class AtacamaPolecenieClient(
             return null;
         }
 
-        var baza = configuration["AtacamaDms:BaseUrl"];
+        var baza = configuration["appSettings:AtacamaApiUrl"];
 
         if (!Uri.TryCreate(baza, UriKind.Absolute, out var adres) || adres.Scheme != Uri.UriSchemeHttps)
         {
-            throw new InvalidOperationException("Brak poprawnego HTTPS w AtacamaDms:BaseUrl.");
+            throw new InvalidOperationException("Brak poprawnego HTTPS w appSettings:AtacamaApiUrl.");
         }
 
         if (!adres.AbsolutePath.EndsWith('/'))
