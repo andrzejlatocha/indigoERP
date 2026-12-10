@@ -23,7 +23,6 @@
     "Key": "<USTAW_LOKALNIE>"
   },
   "appSettings": {
-    "MonitoringSqlPassword": "<USTAW_LOKALNIE>",
     "ApiKey": "<USTAW_LOKALNIE>"
   }
 }

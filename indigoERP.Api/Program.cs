@@ -29,9 +29,7 @@ if (!string.IsNullOrWhiteSpace(documentPath))
     builder.Configuration["FileStorage:Path"] = documentPath;
 }
 
-// Zmienne środowiskowe indigoERP_MonitoringIntervalMinutes / indigoERP_MonitoringSqlLogin /
-// indigoERP_MonitoringSqlPassword nadpisują appSettings:MonitoringIntervalMinutes/MonitoringSqlLogin/
-// MonitoringSqlPassword z appsettings.json. Prefiks indigoERP_ (nie goły appSettings_) — kilka aplikacji
+// Zmienne środowiskowe indigoERP_ nadpisują wartości z appsettings.json. Prefiks indigoERP_ (nie goły appSettings_) — kilka aplikacji
 // na tym samym serwerze może mieć sekcję "appSettings" w swoim appsettings.json, więc bez prefiksu
 // zmienna środowiskowa ustawiona na poziomie systemu nadpisywałaby appSettings:X we wszystkich z nich.
 // Wbudowany dostawca zmiennych środowiskowych ASP.NET Core wymaga podwójnego podkreślenia jako
@@ -53,9 +51,6 @@ void MapMonitoringEnvVar(string envVarName, string configKey)
     }
 }
 
-MapMonitoringEnvVar("indigoERP_MonitoringIntervalMinutes", "appSettings:MonitoringIntervalMinutes");
-MapMonitoringEnvVar("indigoERP_MonitoringSqlLogin", "appSettings:MonitoringSqlLogin");
-MapMonitoringEnvVar("indigoERP_MonitoringSqlPassword", "appSettings:MonitoringSqlPassword");
 MapMonitoringEnvVar("indigoERP_JwtKey", "Jwt:Key");
 MapMonitoringEnvVar("indigoERP_ApiKey", "appSettings:ApiKey");
 MapMonitoringEnvVar("kaizenITSM_indigoERP_ServiceClient", "appSettings:IntegracjaKaizenKey");
@@ -111,8 +106,6 @@ services.AddScoped<IWiadomoscZakresPracownikSource, WiadomoscZakresPracownikSour
 services.AddSingleton<IWiadomoscMiniaturaService, WiadomoscMiniaturaService>();
 services.AddScoped<IWiadomoscZalacznikStorage>(sp =>
     new WiadomoscZalacznikStorage(WiadomoscZalacznikStorage.Root(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<IWebHostEnvironment>())));
-services.AddSingleton<IServerCheckService, ServerCheckService>();
-services.AddHostedService<ServerMonitoringHostedService>();
 
 services.AddAuthentication(options =>
 {
@@ -175,14 +168,9 @@ var app = builder.Build();
 app.UseApiErrorHandling();
 
 // Diagnostyka konfiguracji — wrażliwe wartości mogą pochodzić z appsettings.json (dev) albo ze zmiennych
-// środowiskowych indigoERP_MonitoringSqlLogin / indigoERP_MonitoringSqlPassword / indigoERP_JwtKey /
+// środowiskowych indigoERP_JwtKey /
 // indigoERP_ApiKey (produkcja). Log nie ujawnia haseł/kluczy, tylko potwierdza że są ustawione.
 var startupLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
-startupLogger.LogInformation(
-    "Konfiguracja monitoringu: MonitoringSqlLogin={Login}, MonitoringSqlPassword ustawione={PasswordSet}, MonitoringIntervalMinutes={IntervalMinutes}.",
-    configuration["appSettings:MonitoringSqlLogin"],
-    !string.IsNullOrWhiteSpace(configuration["appSettings:MonitoringSqlPassword"]),
-    configuration["appSettings:MonitoringIntervalMinutes"]);
 startupLogger.LogInformation(
     "Konfiguracja bezpieczeństwa: Jwt:Key ustawiony={JwtKeySet}, appSettings:ApiKey ustawiony={ApiKeySet}, InternalSso:Key ustawiony={InternalSsoKeySet}.",
     !string.IsNullOrWhiteSpace(configuration["Jwt:Key"]),
