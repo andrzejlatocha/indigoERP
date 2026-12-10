@@ -96,17 +96,6 @@ public sealed class StaticPageTests : BunitContext
         }
 
         public Task<indigoERP.Domain.ViewModels._Administracja.SerwerInfoViewModel?> GetInfo() => Task.FromResult(info);
-
-        public Task<IEnumerable<indigoERP.Domain.ViewModels._Administracja.SerwerViewModel>> Select(string srvStatus) => throw new NotSupportedException();
-        public Task<indigoERP.Domain.Dtos._Administrator.SerwerDto> Get(int srvID) => throw new NotSupportedException();
-        public Task<indigoERP.Domain.Models._Wspolne.ResponseMessage> Insert(indigoERP.Domain.Dtos._Administrator.SerwerDto serwer)
-            => throw new NotSupportedException();
-        public Task<indigoERP.Domain.Models._Wspolne.ResponseMessage> Update(int srvID, indigoERP.Domain.Dtos._Administrator.SerwerDto serwer)
-            => throw new NotSupportedException();
-        public Task<indigoERP.Domain.Models._Wspolne.ResponseMessage> Delete(int srvID) => throw new NotSupportedException();
-        public Task<IEnumerable<indigoERP.Domain.ViewModels._Administracja.MonitorSerwerStatusViewModel>> SelectStatus() => throw new NotSupportedException();
-        public Task<indigoERP.Domain.ViewModels._Administracja.MonitorSerwerStatusViewModel?> Check(int srvID) => throw new NotSupportedException();
-        public Task<IEnumerable<indigoERP.Domain.ViewModels._Administracja.SqlAgentJobViewModel>> SelectJoby(int srvID) => throw new NotSupportedException();
     }
 
     [Fact]

@@ -5,13 +5,11 @@ using indigoERP.Service.Interfaces;
 using indigoERP.Service.Interfaces._Administrator;
 using indigoERP.Service.Interfaces._Autoryzacja;
 using indigoERP.Service.Interfaces._Podpis;
-using indigoERP.Service.Interfaces._Slownik;
 using indigoERP.Service.Interfaces._Wspolne;
 using indigoERP.Service.Services;
 using indigoERP.Service.Services._Administrator;
 using indigoERP.Service.Services._Autoryzacja;
 using indigoERP.Service.Services._Podpis;
-using indigoERP.Service.Services._Slownik;
 using indigoERP.Service.Services._Wspolne;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Negotiate;
@@ -132,7 +130,6 @@ services.AddScoped<IPracownikService, PracownikService>();
 services.AddScoped<IRolaService, RolaService>();
 services.AddScoped<IUzytkownikService, UzytkownikService>();
 services.AddScoped<ISerwerService, SerwerService>();
-services.AddScoped<ISerwerTypService, SerwerTypService>();
 
 // Home
 services.AddScoped<IHomeService, HomeService>();

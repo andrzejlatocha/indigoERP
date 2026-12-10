@@ -1,4 +1,12 @@
-﻿﻿## 2026-11-28 - Strona /wiadomosc (zarządzanie): pasek akcji, Szczegóły, bez kolumny Akcje i bez podglądu kafelków (wersja 3.26.1128.11455)
+﻿## 2026-12-10 - Usunięcie monitorowania serwerów z indigoERP (przeniesione do kaizenITSM), wersja 3.26.1210.11471
+
+- **Zgłoszenie:** monitorowanie serwerów przenosimy do kaizenITSM; w indigoERP ma zostać tylko stopka.
+- **Zmiana:** usunięte strony `Administrator/Monitor` i `Administrator/Serwer` oraz kafelki na stronie administratora; `ServerCheckService`, `ServerMonitoringHostedService`, `SerwerTypController`, encje `Serwer`, `SerwerLog`, `SerwerTyp`, DTO i ViewModele monitoringu, `SerwerTypService`. `SerwerController` i `SerwerService` zostały tylko z `GetInfo` (wersja API, serwer SQL, baza) dla stopki. Usunięte klucze `MonitoringIntervalMinutes`, `MonitoringSqlLogin`, `MonitoringSqlPassword` z konfiguracji API oraz mapowanie zmiennych `indigoERP_Monitoring*`. Dokument `_Documentation/monitoring.md` usunięty.
+- **Atacama:** klient czyta `appSettings:AtacamaApiUrl` zamiast `AtacamaDms:BaseUrl` (commit `d53ceaa`).
+- **Baza danych:** tabele `dbo.Serwer`, `dbo.SerwerLog`, `dbo.SerwerTyp` usuwa administrator ręcznie na JAPET; ten commit nie zmienia bazy.
+- **Status wdrożenia:** commit na `developer`, merge na `master`, publikacja API i Blazora na DEIMOS (wersja 3.26.1210.11471).
+- **Weryfikacja:** build API, Services i Blazor 0 błędów; testy API 142/142, Services 17/17, Blazor 41/41, Worker 46/46.
+## 2026-11-28 - Strona /wiadomosc (zarządzanie): pasek akcji, Szczegóły, bez kolumny Akcje i bez podglądu kafelków (wersja 3.26.1128.11455)
 
 - **Zgłoszenie:** poprawki układu strony /wiadomosc dla Gazety / Administratora (zgłoszenie Andrzeja).
 - **Zmiana:** `WiadomosciPanel.razor`: jedna linia — po lewej „Nowa wiadomość”, „Szczegóły” i Popraw / Usuń / Anuluj dla wybranego rekordu; po prawej rok (220 px, było 110) i filtr statusu (560 px, było 280). `ListaWiadomosci.razor`: usunięta kolumna Akcje, wybór wiersza przez `RowSelect`, fokus na siatce po pierwszym renderowaniu (`wiadomoscPubliczna.fokusListy`). Nowy `WiadomoscDetail.razor` (okno slide z prawej: adresaci, status, treść, załączniki). `WiadomoscZarzadzanie.razor`: parametry `ShowNowa` i `ShowListy`, żeby przycisk i listy były w różnych miejscach panelu. `WiadomoscPubliczna.cshtml`: dla zarządzających nie pokazujemy kafelków podglądu (`glos-grid`); zwykli użytkownicy widzą je bez zmian.
