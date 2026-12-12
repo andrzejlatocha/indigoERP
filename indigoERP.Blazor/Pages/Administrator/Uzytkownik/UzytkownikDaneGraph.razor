@@ -130,7 +130,7 @@
         var opis = $"Dodać: {wybrane.Count(w => w.akcja == UzytkownikEmailGraphAkcja.Dodaj)}, " +
                    $"poprawić: {wybrane.Count(w => w.akcja == UzytkownikEmailGraphAkcja.Popraw)}, " +
                    $"usunąć: {wybrane.Count(w => w.akcja == UzytkownikEmailGraphAkcja.Usun)}.";
-        var options = new ConfirmOptions { OkButtonText = "Zatwierdź", CancelButtonText = "Anuluj" };
+        var options = new ConfirmOptions { OkButtonText = "Zatwierdź", CancelButtonText = "Anuluj", WrapperCssClass = "administrator-confirm-wrapper" };
 
         if (await _dialogService.Confirm($"Zapisać zaznaczone zmiany adresów e-mail w indigoERP? {opis}", "Potwierdzenie", options) != true)
         {
