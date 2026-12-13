@@ -154,13 +154,8 @@
             var szczegoly = wynik.komunikaty.Count > 0 ? " " + string.Join(" ", wynik.komunikaty.Take(3)) : string.Empty;
             Notify(wynik.pominieto > 0 ? NotificationSeverity.Warning : NotificationSeverity.Success, "Zapisano", podsumowanie + szczegoly);
 
-            selected.Clear();
-            var (odswiezenie, dane) = await _uzytkownikService.SelectDaneGraph();
-
-            if (odswiezenie.Code >= 200 && odswiezenie.Code < 300)
-            {
-                Dane = dane.ToList();
-            }
+            // Zapis zakończony: zamykamy okno slide; lista na stronie odświeża się po zamknięciu.
+            _dialogService.CloseSide(true);
         }
         finally
         {
