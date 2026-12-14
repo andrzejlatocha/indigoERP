@@ -75,6 +75,15 @@
     <component type="typeof(HeadOutlet)" render-mode="ServerPrerendered" />
 </head>
 <body>
+    <div class="home-loading" role="status" aria-live="polite">
+        <section class="home-loading__panel" aria-label="Ładowanie strony głównej">
+            <div class="home-loading__preview">
+                <img class="home-loading__logo" src="images/logo_white.svg" alt="Huta Częstochowa" />
+            </div>
+            <div class="home-loading__progress" aria-hidden="true"></div>
+            <span class="visually-hidden">Ładowanie strony głównej.</span>
+        </section>
+    </div>
     <component type="typeof(App)" render-mode="ServerPrerendered" />
 
     <div id="blazor-error-ui">
