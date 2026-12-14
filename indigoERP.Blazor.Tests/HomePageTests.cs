@@ -23,7 +23,8 @@ public sealed class HomePageTests : BunitContext
     {
         var cut = Render<Pages.Home>();
 
-        cut.WaitForAssertion(() => Assert.Contains("home-loading", cut.Markup));
+        // Ekran ładowania (splash) jest w _Host.cshtml, nie w komponencie Home, żeby pasek nie startował od nowa po renderowaniu.
+        cut.WaitForAssertion(() => Assert.DoesNotContain("home-loading", cut.Markup));
         WaitForHomeContent(cut);
         Assert.DoesNotContain("Stary Intranet", cut.Markup);
         Assert.Contains("Formularz zgłoszenia", cut.Markup);
