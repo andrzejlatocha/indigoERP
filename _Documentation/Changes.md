@@ -1,3 +1,9 @@
+## 2026-12-15 — adres pozycji „Serwer testowy” w menu nagłówka
+
+- **Zgłoszenie:** pozycja menu ma prowadzić na główny adres `https://test.hcz.com.pl`, a nie na `https://test.hcz.com.pl/indigoERP/`.
+- **Zmiana:** `indigoERP.Blazor/Shared/MainHeader.razor` — `href="https://test.hcz.com.pl"`. Wpis z 2026-12-15 o pozycji menu opisuje poprzedni adres.
+- **Status wdrożenia:** tylko developer; wymaga publikacji, aby zmiana była widoczna na DEIMOS i CERES.
+
 ## 2026-12-15 — dane firmy (DaneFirma, adresy, kontakty) w Administracji, wersja 3.26.1215.11477
 
 - **Zgłoszenie:** obsługa danych firm grupy (dbo.DaneFirma) z adresami i kontaktami, kafelek „Dane firmy” w Administracji.
