@@ -1,3 +1,10 @@
+## 2026-12-15 — pozycja „Serwer testowy” w menu nagłówka i wdrożenie 3.26.1215.11476
+
+- **Zgłoszenie:** w menu w nagłówku ma być pozycja kierująca na serwer testowy `test.hcz.com.pl`.
+- **Zmiana:** `indigoERP.Blazor/Shared/MainHeader.razor` — pozycja `Serwer testowy` przed `O systemie` (`O systemie` zawsze ostatnie), adres `https://test.hcz.com.pl/indigoERP/`, nowa karta (`target="_blank" rel="noopener"`). Wersja `appSettings:Version` = `3.26.1215.11476` w API i Blazor.
+- **Weryfikacja:** `dotnet test indigoERP.Blazor.Tests` — 41/41 zaliczone; `indigoERP.Api.Tests` z eksportu master — zaliczone.
+- **Status wdrożenia:** DEIMOS i CERES (Blazor i API) — wdrożone z `master` (cykl `_app_offline`, robocopy z wykluczeniami). Pozycja widoczna po wdrożeniu.
+
 ﻿## 2026-12-10 - Usunięcie monitorowania serwerów z indigoERP (przeniesione do kaizenITSM), wersja 3.26.1210.11471
 
 - **Zgłoszenie:** monitorowanie serwerów przenosimy do kaizenITSM; w indigoERP ma zostać tylko stopka.
