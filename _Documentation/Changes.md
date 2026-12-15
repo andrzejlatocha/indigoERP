@@ -1,3 +1,13 @@
+## 2026-12-15 — dane firmy (DaneFirma, adresy, kontakty) w Administracji, wersja 3.26.1215.11477
+
+- **Zgłoszenie:** obsługa danych firm grupy (dbo.DaneFirma) z adresami i kontaktami, kafelek „Dane firmy” w Administracji.
+- **Zmiana API:** kontrolery `DaneFirmaController` (Select, Get, Insert, Update), `DaneFirmaKontaktController` (SelectByFirma, SelectTypKontaktLookup, Insert, Update, Delete), `DaneFirmaAdresController` (SelectByFirma, SelectAdresTypLookup, SelectMiejscowoscLookup, SelectPocztaLookup, Insert, Update, Delete); encja `AdresTypEnumerator` (dic.AdresTyp) w `indigoERPContext`. Usunięcie kontaktu i adresu to usunięcie logiczne (status powiązania `1`, `Usuniety`).
+- **Zmiana Blazor:** strony `Administrator/DaneFirma` (lista, edycja, kontakty, adresy); rejestracja serwisów `IDaneFirma*Service` w `Program.cs`; kafelek w `Administrator/Index.razor`.
+- **Baza danych:** skrypt `_SQL Queries/indigoERP20261214100000_Adres_DaneFirma_KolumnyAudytowe.sql` dodaje kolumny audytowe do dbo.Adres, DaneFirma, DaneFirmaAdres, DaneFirmaKontakt. Uruchomiony przez użytkownika na JAPET. **Na CERES jeszcze nie uruchomiony** — bez niego wdrożenie na CERES nie może działać.
+- **Testy:** `indigoERP.Api.Tests` (DaneFirma*ControllerTests), `indigoERP.Blazor.Tests`, `indigoERP.Services.Tests` — wyniki w wdrożeniu.
+- **Status wdrożenia:** DEIMOS — wdrożone z `master`. CERES — wstrzymane do uruchomienia skryptu audytowego na CERES.
+- **Do zrobienia:** endpointy DaneFirma nadal wymagają roli `HCZ-indigoERP-Administrator`; po wdrożeniu modelu uprawnień (ToDo) przejść na kody funkcji.
+
 ## 2026-12-15 — pozycja „Serwer testowy” w menu nagłówka i wdrożenie 3.26.1215.11476
 
 - **Zgłoszenie:** w menu w nagłówku ma być pozycja kierująca na serwer testowy `test.hcz.com.pl`.

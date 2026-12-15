@@ -1,20 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
+﻿using indigoERP.Api.Data;
+using indigoERP.Domain.Dtos._Slownik;
+using indigoERP.Domain.Entities._Slownik;
+using Mapster;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using indigoERP.Api.Data;
-using indigoERP.Domain.Entities._Slownik;
-using Microsoft.AspNetCore.Authorization;
 
 namespace indigoERP.Api.Controllers._Slownik
 {
+    // Dane firm grupy (dbo.DaneFirma). Odczyt i zapis wymagają roli HCZ-indigoERP-Administrator.
     [Route("api/[controller]/[action]")]
     [ApiController]
     public class DaneFirmaController : ControllerBase
     {
+        private const string AdministratorRole = "HCZ-indigoERP-Administrator";
+        private const string BearerScheme = "Bearer";
+
         private readonly indigoERPContext _context;
 
         public DaneFirmaController(indigoERPContext context)
@@ -22,97 +23,69 @@ namespace indigoERP.Api.Controllers._Slownik
             _context = context;
         }
 
-        // GET: api/DaneFirma/5
-        [AllowAnonymous]
+        // GET: api/DaneFirma/Select?stfStatus=2 (lub * = wszystkie)
+        [HttpGet]
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
+        public async Task<ActionResult<IEnumerable<DaneFirmaDto>>> Select(string stfStatus = "*")
+        {
+            var firmy = await _context.DaneFirma
+                .Where(w => stfStatus == "*" || w.stfStatus == stfStatus)
+                .OrderBy(w => w.stfID)
+                .ToListAsync();
+
+            return firmy.Adapt<List<DaneFirmaDto>>();
+        }
+
+        // GET: api/DaneFirma/Get/5
         [HttpGet("{stfID}")]
-        public async Task<ActionResult<DaneFirma>> Get()
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
+        public async Task<ActionResult<DaneFirmaDto>> Get(int stfID)
         {
-          if (_context.DaneFirma == null)
-          {
-              return NotFound();
-          }
-            var daneFirma = await _context.DaneFirma.FirstAsync();
+            var firma = await _context.DaneFirma.FindAsync(stfID);
 
-            if (daneFirma == null)
+            if (firma == null)
             {
                 return NotFound();
             }
 
-            return daneFirma;
+            return firma.Adapt<DaneFirmaDto>();
         }
 
-        // PUT: api/DaneFirma/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [Authorize(Roles = "PL-SCX-APP-indigoER-Administrator", AuthenticationSchemes = "Bearer,Cookie")]
+        // PUT: api/DaneFirma/Update/5
         [HttpPut("{stfID}")]
-        public async Task<IActionResult> Update(int stfID, DaneFirma daneFirma)
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
+        public async Task<IActionResult> Update(int stfID, DaneFirmaDto firmaDto)
         {
-            if (stfID != daneFirma.stfID)
+            if (stfID != firmaDto.stfID)
             {
-                return BadRequest();
+                return BadRequest("Nie można zmienić symbolu istniejącej firmy.");
             }
 
-            _context.Entry(daneFirma).State = EntityState.Modified;
+            var firma = await _context.DaneFirma.FindAsync(stfID);
 
-            try
+            if (firma == null)
             {
-                await _context.SaveChangesAsync();
+                return NotFound();
             }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!DaneFirmaExists(stfID))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+
+            firmaDto.Adapt(firma);
+            await _context.SaveChangesAsync();
 
             return NoContent();
         }
 
-        // POST: api/DaneFirma
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [Authorize(Roles = "PL-SCX-APP-indigoER-Administrator", AuthenticationSchemes = "Bearer,Cookie")]
+        // POST: api/DaneFirma/Insert
         [HttpPost]
-        public async Task<ActionResult<DaneFirma>> Insert(DaneFirma daneFirma)
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
+        public async Task<ActionResult<DaneFirmaDto>> Insert(DaneFirmaDto firmaDto)
         {
-          if (_context.DaneFirma == null)
-          {
-              return Problem("Entity set 'indigoERPContext.DaneFirma'  is null.");
-          }
-            _context.DaneFirma.Add(daneFirma);
+            var firma = firmaDto.Adapt<DaneFirma>();
+            firma.stfID = 0;
+
+            _context.DaneFirma.Add(firma);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction("Get", new { stfID = daneFirma.stfID }, daneFirma);
-        }
-
-        // DELETE: api/DaneFirma/5
-        [Authorize(Roles = "PL-SCX-APP-indigoER-Administrator,", AuthenticationSchemes = "Bearer,Cookie")]
-        [HttpDelete("{stfID}")]
-        public async Task<IActionResult> Delete(int stfID)
-        {
-            if (_context.DaneFirma == null)
-            {
-                return NotFound();
-            }
-            var daneFirma = await _context.DaneFirma.FindAsync(stfID);
-            if (daneFirma == null)
-            {
-                return NotFound();
-            }
-
-            daneFirma.Usuniety = true;
-            await _context.SaveChangesAsync();
-
-            return NoContent();
-        }
-
-        private bool DaneFirmaExists(int stfID)
-        {
-            return (_context.DaneFirma?.Any(e => e.stfID == stfID)).GetValueOrDefault();
+            return CreatedAtAction(nameof(Get), new { stfID = firma.stfID }, firma.Adapt<DaneFirmaDto>());
         }
     }
 }

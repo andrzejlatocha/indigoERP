@@ -113,6 +113,7 @@ namespace indigoERP.Api.Data
         public virtual DbSet<GodzinaEnumerator> GodzinaEnumerator { get; set; }
         public virtual DbSet<JednostkaMiaraEnumerator> JednostkaMiaraEnumerator { get; set; }
         public virtual DbSet<KrajEnumerator> KrajEnumerator { get; set; }
+        public virtual DbSet<AdresTypEnumerator> AdresTypEnumerator { get; set; }
         public virtual DbSet<MarkaPojazdEnumerator> MarkaPojazdEnumerator { get; set; }
         public virtual DbSet<MiejscowoscEnumerator> MiejscowoscEnumerator { get; set; }
         public virtual DbSet<NarodowoscEnumerator> NarodowoscEnumerator { get; set; }

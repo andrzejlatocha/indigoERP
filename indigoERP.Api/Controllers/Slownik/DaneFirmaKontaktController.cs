@@ -1,131 +1,175 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
+﻿using indigoERP.Api.Data;
+using indigoERP.Domain.Dtos._Slownik;
+using indigoERP.Domain.Entities._Slownik;
+using indigoERP.Domain.Entities._Wspolne;
+using indigoERP.Domain.Enumerators._Slownik;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using indigoERP.Api.Data;
-using indigoERP.Domain.Entities._Slownik;
-using indigoERP.Domain.ViewModels._Slownik;
-using Microsoft.AspNetCore.Authorization;
 
 namespace indigoERP.Api.Controllers._Slownik
 {
+    // Kontakty firm grupy: powiązanie dbo.DaneFirmaKontakt z dbo.Kontakt. Odczyt i zapis: rola HCZ-indigoERP-Administrator.
     [Route("api/[controller]/[action]")]
     [ApiController]
     public class DaneFirmaKontaktController : ControllerBase
     {
-        private readonly indigoERPContext _context;
+        private const string AdministratorRole = "HCZ-indigoERP-Administrator";
+        private const string BearerScheme = "Bearer";
 
-        public DaneFirmaKontaktController(indigoERPContext context)
+        private readonly indigoERPContext _context;
+        private readonly IConfiguration _configuration;
+
+        public DaneFirmaKontaktController(indigoERPContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
-        // GET: api/DaneFirmaKontakt
-        [AllowAnonymous]
+        // GET: api/DaneFirmaKontakt/SelectByFirma/5
         [HttpGet("{stfID}")]
-        public async Task<ActionResult<IEnumerable<DaneFirmaKontaktViewModel>>> Select(int stfID)
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
+        public async Task<ActionResult<IEnumerable<DaneFirmaKontaktDto>>> SelectByFirma(int stfID)
         {
-            if (_context.DaneFirmaKontaktViewModel == null)
-            {
-                return NotFound();
-            }
-            return await _context.DaneFirmaKontaktViewModel.Where(w => w.fkoDaneFirmaID == stfID).ToListAsync();
+            var wynik = await (
+                from fko in _context.DaneFirmaKontakt
+                join knt in _context.Kontakt on fko.fkoKontaktID equals knt.kntID
+                join typ in _context.TypKontaktEnumerator on knt.kntTypKontaktID equals typ.tkoID into typy
+                from typ in typy.DefaultIfEmpty()
+                where fko.fkoDaneFirmaID == stfID && fko.fkoStatus == "2" && knt.Usuniety != true
+                orderby knt.kntID
+                select new DaneFirmaKontaktDto
+                {
+                    fkoID = fko.fkoID,
+                    fkoDaneFirmaID = stfID,
+                    kntID = knt.kntID,
+                    kntTypKontaktID = knt.kntTypKontaktID,
+                    kntTypOpis = typ != null ? typ.tkoOpis : null,
+                    kntKontakt = knt.kntKontakt,
+                    kntMaska = knt.kntMaska,
+                    kntUwaga = knt.kntUwaga
+                })
+                .ToListAsync();
+
+            return wynik;
         }
 
-        // GET: api/DaneFirmaKontakt/5
-        [AllowAnonymous]
-        [HttpGet("{fkoID}")]
-        public async Task<ActionResult<DaneFirmaKontakt>> Get(int fkoID)
+        // GET: api/DaneFirmaKontakt/SelectTypKontaktLookup
+        [HttpGet]
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
+        public async Task<ActionResult<IEnumerable<TypKontaktLookupDto>>> SelectTypKontaktLookup()
         {
-            if (_context.DaneFirmaKontakt == null)
-            {
-                return NotFound();
-            }
-            var daneFirmaKontakt = await _context.DaneFirmaKontakt.FindAsync(fkoID);
+            var appID = _configuration.GetValue<int>("appSettings:AppID");
 
-            if (daneFirmaKontakt == null)
-            {
-                return NotFound();
-            }
-
-            return daneFirmaKontakt;
+            return await _context.TypKontaktEnumerator
+                .Where(t => t.tkoAplikacjaID == appID && t.tkoStatus == "2")
+                .OrderBy(t => t.tkoOpis)
+                .Select(t => new TypKontaktLookupDto { tkoID = t.tkoID, tkoOpis = t.tkoOpis })
+                .ToListAsync();
         }
 
-        // PUT: api/DaneFirmaKontakt/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [Authorize(Roles = "PL-SCX-APP-indigoER-Administrator", AuthenticationSchemes = "Bearer,Cookie")]
+        // POST: api/DaneFirmaKontakt/Insert
+        [HttpPost]
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
+        public async Task<ActionResult<DaneFirmaKontaktDto>> Insert(DaneFirmaKontaktDto dto)
+        {
+            if (!await _context.DaneFirma.AnyAsync(f => f.stfID == dto.fkoDaneFirmaID))
+            {
+                return BadRequest("Nie ma firmy o podanym symbolu.");
+            }
+
+            var appID = _configuration.GetValue<int>("appSettings:AppID");
+
+            await using var transakcja = await _context.Database.BeginTransactionAsync();
+
+            var kontakt = new Kontakt
+            {
+                kntAplikacjaID = appID,
+                kntTypKontaktID = dto.kntTypKontaktID,
+                kntKontakt = dto.kntKontakt,
+                kntMaska = dto.kntMaska ?? string.Empty,
+                kntUwaga = dto.kntUwaga ?? string.Empty,
+                kntStatus = "2"
+            };
+
+            _context.Kontakt.Add(kontakt);
+            await _context.SaveChangesAsync();
+
+            var link = new DaneFirmaKontakt
+            {
+                fkoDaneFirmaID = dto.fkoDaneFirmaID,
+                fkoKontaktID = kontakt.kntID,
+                fkoStatus = "2"
+            };
+
+            _context.DaneFirmaKontakt.Add(link);
+            await _context.SaveChangesAsync();
+            await transakcja.CommitAsync();
+
+            dto.fkoID = link.fkoID;
+            dto.kntID = kontakt.kntID;
+
+            return CreatedAtAction(nameof(SelectByFirma), new { stfID = dto.fkoDaneFirmaID }, dto);
+        }
+
+        // PUT: api/DaneFirmaKontakt/Update/5 (5 = fkoID powiązania)
         [HttpPut("{fkoID}")]
-        public async Task<IActionResult> Update(int fkoID, DaneFirmaKontakt daneFirmaKontakt)
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
+        public async Task<IActionResult> Update(int fkoID, DaneFirmaKontaktDto dto)
         {
-            if (fkoID != daneFirmaKontakt.fkoID)
+            if (fkoID != dto.fkoID)
             {
-                return BadRequest();
+                return BadRequest("Nie można zmienić symbolu powiązania.");
             }
 
-            _context.Entry(daneFirmaKontakt).State = EntityState.Modified;
+            var link = await _context.DaneFirmaKontakt.FindAsync(fkoID);
 
-            try
+            if (link == null || link.fkoStatus != "2")
             {
-                await _context.SaveChangesAsync();
+                return NotFound();
             }
-            catch (DbUpdateConcurrencyException)
+
+            var kontakt = await _context.Kontakt.FindAsync(link.fkoKontaktID);
+
+            if (kontakt == null)
             {
-                if (!DaneFirmaKontaktExists(fkoID))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+                return NotFound();
             }
+
+            kontakt.kntTypKontaktID = dto.kntTypKontaktID;
+            kontakt.kntKontakt = dto.kntKontakt;
+            kontakt.kntMaska = dto.kntMaska ?? string.Empty;
+            kontakt.kntUwaga = dto.kntUwaga ?? string.Empty;
+
+            await _context.SaveChangesAsync();
 
             return NoContent();
         }
 
-        // POST: api/DaneFirmaKontakt
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [Authorize(Roles = "PL-SCX-APP-indigoER-Administrator", AuthenticationSchemes = "Bearer,Cookie")]
-        [HttpPost]
-        public async Task<ActionResult<DaneFirmaKontakt>> Insert(DaneFirmaKontakt daneFirmaKontakt)
-        {
-            if (_context.DaneFirmaKontakt == null)
-            {
-                return Problem("Entity set 'indigoERPContext.DaneFirmaKontakt'  is null.");
-            }
-            _context.DaneFirmaKontakt.Add(daneFirmaKontakt);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction("Get", new { daneFirmaKontakt.fkoID }, daneFirmaKontakt);
-        }
-
-        // DELETE: api/DaneFirmaKontakt/5
-        [Authorize(Roles = "PL-SCX-APP-indigoER-Administrator", AuthenticationSchemes = "Bearer,Cookie")]
+        // DELETE: api/DaneFirmaKontakt/Delete/5 (5 = fkoID powiązania): powiązanie anulowane, kontakt oznaczony jako usunięty.
         [HttpDelete("{fkoID}")]
+        [Authorize(Roles = AdministratorRole, AuthenticationSchemes = BearerScheme)]
         public async Task<IActionResult> Delete(int fkoID)
         {
-            if (_context.DaneFirmaKontakt == null)
-            {
-                return NotFound();
-            }
-            var daneFirmaKontakt = await _context.DaneFirmaKontakt.FindAsync(fkoID);
-            if (daneFirmaKontakt == null)
+            var link = await _context.DaneFirmaKontakt.FindAsync(fkoID);
+
+            if (link == null)
             {
                 return NotFound();
             }
 
-            daneFirmaKontakt.Usuniety = true;
+            var kontakt = await _context.Kontakt.FindAsync(link.fkoKontaktID);
+
+            link.fkoStatus = "1";
+
+            if (kontakt != null)
+            {
+                kontakt.Usuniety = true;
+            }
+
             await _context.SaveChangesAsync();
 
             return NoContent();
-        }
-
-        private bool DaneFirmaKontaktExists(int fkoID)
-        {
-            return (_context.DaneFirmaKontakt?.Any(e => e.fkoID == fkoID)).GetValueOrDefault();
         }
     }
 }
