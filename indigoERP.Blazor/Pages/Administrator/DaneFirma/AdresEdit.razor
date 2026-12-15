@@ -1,0 +1,116 @@
+﻿@using indigoERP.Domain.Dtos._Slownik
+@using indigoERP.Service.Interfaces._Slownik
+
+@inject DialogService _dialogService
+@inject IDaneFirmaAdresService _daneFirmaAdresService
+
+<RadzenStack Gap="0.75rem" Class="p-3">
+    <RadzenFormField Text="Typ adresu" Style="width:100%">
+        <RadzenDropDown Data="@Typy" TextProperty="Nazwa" ValueProperty="Id" TValue="int" @bind-Value="@Model.adrAdresTypID" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Szukaj miejscowości (min. 2 znaki)" Style="width:100%">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            <RadzenTextBox @bind-Value="@frazaMiejscowosci" Style="width:100%" />
+            <RadzenButton Text="Szukaj" Icon="search" ButtonStyle="ButtonStyle.Light" Click="@SzukajMiejscowosci" />
+        </RadzenStack>
+    </RadzenFormField>
+    <RadzenFormField Text="Miejscowość" Style="width:100%">
+        <RadzenDropDown Data="@miejscowosci" TextProperty="Nazwa" ValueProperty="Id" TValue="int" @bind-Value="@Model.adrMiejscowoscID" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Poczta (opcjonalnie)" Style="width:100%">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            <RadzenTextBox @bind-Value="@frazaPoczty" Style="width:100%" />
+            <RadzenButton Text="Szukaj" Icon="search" ButtonStyle="ButtonStyle.Light" Click="@SzukajPoczty" />
+        </RadzenStack>
+        <RadzenDropDown Data="@poczty" TextProperty="Nazwa" ValueProperty="Id" TValue="int?" @bind-Value="@Model.adrPocztaID" AllowClear="true" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Kod pocztowy" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.adrKodPoczta" MaxLength="20" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Ulica" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.adrUlica" MaxLength="100" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenFormField Text="Dom" Style="width:100%">
+            <RadzenTextBox @bind-Value="@Model.adrDom" MaxLength="10" Style="width:100%" />
+        </RadzenFormField>
+        <RadzenFormField Text="Lokal" Style="width:100%">
+            <RadzenTextBox @bind-Value="@Model.adrLokal" MaxLength="10" Style="width:100%" />
+        </RadzenFormField>
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenFormField Text="Obowiązuje od" Style="width:100%">
+            <RadzenDatePicker @bind-Value="@Model.adrDataRozpoczecie" DateFormat="dd.MM.yyyy" Style="width:100%" />
+        </RadzenFormField>
+        <RadzenFormField Text="Obowiązuje do" Style="width:100%">
+            <RadzenDatePicker @bind-Value="@Model.adrDataZakonczenie" DateFormat="dd.MM.yyyy" Style="width:100%" />
+        </RadzenFormField>
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
+        <RadzenButton Text="Zapisz" Icon="save" ButtonStyle="ButtonStyle.Primary" Click="@Save" />
+        <RadzenButton Text="Anuluj" Icon="cancel" ButtonStyle="ButtonStyle.Light" Click="@Cancel" />
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    [Parameter]
+    public DaneFirmaAdresDto Model { get; set; } = new();
+
+    [Parameter]
+    public List<LookupDto> Typy { get; set; } = new();
+
+    private List<LookupDto> miejscowosci = new();
+    private List<LookupDto> poczty = new();
+    private string frazaMiejscowosci = string.Empty;
+    private string frazaPoczty = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Model.adrMiejscowoscID > 0 && !string.IsNullOrEmpty(Model.adrMiejscowoscNazwa))
+        {
+            miejscowosci = new List<LookupDto> { new() { Id = Model.adrMiejscowoscID, Nazwa = Model.adrMiejscowoscNazwa } };
+        }
+
+        if (Model.adrPocztaID.HasValue && !string.IsNullOrEmpty(Model.adrPocztaNazwa))
+        {
+            poczty = new List<LookupDto> { new() { Id = Model.adrPocztaID.Value, Nazwa = Model.adrPocztaNazwa } };
+        }
+
+        await Task.CompletedTask;
+    }
+
+    private async Task SzukajMiejscowosci()
+    {
+        if (frazaMiejscowosci.Trim().Length < 2)
+        {
+            return;
+        }
+
+        miejscowosci = (await _daneFirmaAdresService.SelectMiejscowoscLookup(frazaMiejscowosci.Trim())).ToList();
+    }
+
+    private async Task SzukajPoczty()
+    {
+        if (frazaPoczty.Trim().Length < 2)
+        {
+            return;
+        }
+
+        poczty = (await _daneFirmaAdresService.SelectPocztaLookup(frazaPoczty.Trim())).ToList();
+    }
+
+    private void Save()
+    {
+        if (Model.adrAdresTypID <= 0 || Model.adrMiejscowoscID <= 0 || string.IsNullOrWhiteSpace(Model.adrDom))
+        {
+            return;
+        }
+
+        _dialogService.CloseSide(Model);
+    }
+
+    private void Cancel()
+    {
+        _dialogService.CloseSide(null);
+    }
+}

@@ -1,0 +1,81 @@
+﻿@using indigoERP.Domain.Dtos._Slownik
+
+@inject DialogService _dialogService
+
+<RadzenStack Gap="0.75rem" Class="p-3">
+    <RadzenFormField Text="Organizacja (LIB / HCZ)" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.stfOrganizacja" MaxLength="3" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Nazwa krótka" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.stfNazwaKrotka" MaxLength="100" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Nazwa firmy" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.stfNazwa" MaxLength="500" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Nazwa płatnika" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.stfNazwaPlatnik" MaxLength="30" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenFormField Text="NIP" Style="width:100%">
+            <RadzenTextBox @bind-Value="@Model.stfNip" MaxLength="13" Style="width:100%" />
+        </RadzenFormField>
+        <RadzenFormField Text="REGON" Style="width:100%">
+            <RadzenTextBox @bind-Value="@Model.stfRegon" MaxLength="12" Style="width:100%" />
+        </RadzenFormField>
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenFormField Text="KRS" Style="width:100%">
+            <RadzenTextBox @bind-Value="@Model.stfKrs" MaxLength="10" Style="width:100%" />
+        </RadzenFormField>
+        <RadzenFormField Text="BDO" Style="width:100%">
+            <RadzenTextBox @bind-Value="@Model.stfBdo" MaxLength="10" Style="width:100%" />
+        </RadzenFormField>
+        <RadzenFormField Text="NCAGE" Style="width:100%">
+            <RadzenTextBox @bind-Value="@Model.stfNcage" MaxLength="10" Style="width:100%" />
+        </RadzenFormField>
+    </RadzenStack>
+    <RadzenFormField Text="Adres logo (URL)" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.stfLogoUrl" MaxLength="150" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Stopka" Style="width:100%">
+        <RadzenTextArea @bind-Value="@Model.stfStopka" Rows="3" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Status" Style="width:100%">
+        <RadzenDropDown Data="@StatusOptions" TextProperty="Text" ValueProperty="Value" @bind-Value="@Model.stfStatus" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
+        <RadzenButton Text="Zapisz" Icon="save" ButtonStyle="ButtonStyle.Primary" Click="@Save" />
+        <RadzenButton Text="Anuluj" Icon="cancel" ButtonStyle="ButtonStyle.Light" Click="@Cancel" />
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    [Parameter]
+    public DaneFirmaDto Model { get; set; } = new();
+
+    [Parameter]
+    public bool Nowa { get; set; }
+
+    private readonly List<StatusOption> StatusOptions = new()
+    {
+        new("Aktywna", "2"),
+        new("Anulowana", "1")
+    };
+
+    private void Save()
+    {
+        if (string.IsNullOrWhiteSpace(Model.stfNazwaKrotka) || string.IsNullOrWhiteSpace(Model.stfNazwa))
+        {
+            return;
+        }
+
+        _dialogService.CloseSide(Model);
+    }
+
+    private void Cancel()
+    {
+        _dialogService.CloseSide(null);
+    }
+
+    private sealed record StatusOption(string Text, string Value);
+}

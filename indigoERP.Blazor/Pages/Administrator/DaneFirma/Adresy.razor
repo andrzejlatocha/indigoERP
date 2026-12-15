@@ -1,0 +1,164 @@
+﻿@page "/administrator/danefirma/adresy/{StfID:int}"
+<PageTitle>Adresy firmy - indigoERP</PageTitle>
+@attribute [Authorize(Roles = "HCZ-indigoERP-Administrator")]
+
+@using indigoERP.Domain.Dtos._Slownik
+@using indigoERP.Service.Interfaces._Slownik
+
+@inject IDaneFirmaAdresService _daneFirmaAdresService
+@inject DialogService _dialogService
+@inject NotificationService _notificationService
+@inject NavigationManager _navigationManager
+
+<div class="administrator-index-page">
+<div class="row w-100 ms-1 pt-2">
+    <div class="col-12">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+            <RadzenButton Text="Wróć do firm" Icon="arrow_back" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Click="@Wroc" />
+            <RadzenButton Text="Dodaj adres" Icon="add_circle" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary" Click="@InsertRow" />
+            <RadzenButton Text="Popraw" Icon="edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Secondary" Click="@EditSelectedRow" Disabled="@(selected == null)" />
+            <RadzenButton Text="Usuń" Icon="delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Click="@DeleteSelectedRow" Disabled="@(selected == null)" />
+        </RadzenStack>
+    </div>
+</div>
+
+<div class="row w-100 mt-2 ms-1 me-2 administrator-grid-row">
+    <div class="col-12 administrator-grid-column">
+        @if (data == null)
+        {
+            <Load />
+        }
+        else
+        {
+            <RadzenDataGridApp Data="@data" TItem="DaneFirmaAdresDto" AllowAlternatingRows="false" AllowFiltering="true"
+                               FilterMode="FilterMode.Simple" AllowSorting="true" PageSize="10" AllowPaging="true"
+                               Density="Density.Compact" Class="administrator-grid" SelectionMode="DataGridSelectionMode.Single"
+                               @bind-Value="@selectedItems" RowDoubleClick="@OnRowDoubleClick"
+                               FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" LogicalFilterOperator="LogicalFilterOperator.And">
+                <Columns>
+                    <RadzenDataGridColumn TItem="DaneFirmaAdresDto" Property="adrAdresTypNazwa" Title="Typ" Width="150px" />
+                    <RadzenDataGridColumn TItem="DaneFirmaAdresDto" Property="adrMiejscowoscNazwa" Title="Miejscowość" Width="200px" />
+                    <RadzenDataGridColumn TItem="DaneFirmaAdresDto" Property="adrKodPoczta" Title="Kod" Width="90px" />
+                    <RadzenDataGridColumn TItem="DaneFirmaAdresDto" Property="adrUlica" Title="Ulica" />
+                    <RadzenDataGridColumn TItem="DaneFirmaAdresDto" Property="adrDom" Title="Dom" Width="80px" />
+                    <RadzenDataGridColumn TItem="DaneFirmaAdresDto" Property="adrLokal" Title="Lokal" Width="80px" />
+                    <RadzenDataGridColumn TItem="DaneFirmaAdresDto" Property="adrDataRozpoczecie" Title="Od" Width="110px" FormatString="{0:dd.MM.yyyy}" />
+                </Columns>
+            </RadzenDataGridApp>
+        }
+    </div>
+</div>
+</div>
+
+@code {
+    [Parameter]
+    public int StfID { get; set; }
+
+    private List<DaneFirmaAdresDto>? data;
+    private List<LookupDto> typy = new();
+    private IList<DaneFirmaAdresDto> selectedItems = new List<DaneFirmaAdresDto>();
+    private DaneFirmaAdresDto? selected => selectedItems.FirstOrDefault();
+
+    protected override async Task OnInitializedAsync()
+    {
+        typy = (await _daneFirmaAdresService.SelectAdresTypLookup()).ToList();
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        data = (await _daneFirmaAdresService.SelectByFirma(StfID)).ToList();
+    }
+
+    private void Wroc()
+    {
+        _navigationManager.NavigateTo("/administrator/danefirma");
+    }
+
+    private async Task InsertRow()
+    {
+        var nowy = new DaneFirmaAdresDto { fadDaneFirmaID = StfID };
+        var result = await _dialogService.OpenSideAsync<AdresEdit>("Nowy adres",
+            new Dictionary<string, object?> { ["Model"] = nowy, ["Typy"] = typy }, GetSideDialogOptions());
+
+        if (result is DaneFirmaAdresDto zapis)
+        {
+            var odpowiedz = await _daneFirmaAdresService.Insert(zapis);
+            ShowResponse(odpowiedz.Code, "Dodano adres.", odpowiedz.Message);
+            await LoadData();
+        }
+    }
+
+    private async Task EditSelectedRow()
+    {
+        if (selected != null)
+        {
+            await EditRow(selected);
+        }
+    }
+
+    private async Task OnRowDoubleClick(DataGridRowMouseEventArgs<DaneFirmaAdresDto> args)
+    {
+        await EditRow(args.Data);
+    }
+
+    private async Task EditRow(DaneFirmaAdresDto adres)
+    {
+        var kopia = new DaneFirmaAdresDto
+        {
+            fadID = adres.fadID, fadDaneFirmaID = adres.fadDaneFirmaID, adrID = adres.adrID,
+            adrAdresTypID = adres.adrAdresTypID, adrAdresTypNazwa = adres.adrAdresTypNazwa,
+            adrKrajID = adres.adrKrajID, adrKrajNazwa = adres.adrKrajNazwa,
+            adrMiejscowoscID = adres.adrMiejscowoscID, adrMiejscowoscNazwa = adres.adrMiejscowoscNazwa,
+            adrPocztaID = adres.adrPocztaID, adrPocztaNazwa = adres.adrPocztaNazwa,
+            adrKodPoczta = adres.adrKodPoczta, adrUlica = adres.adrUlica, adrDom = adres.adrDom, adrLokal = adres.adrLokal,
+            adrDataRozpoczecie = adres.adrDataRozpoczecie, adrDataZakonczenie = adres.adrDataZakonczenie
+        };
+        var result = await _dialogService.OpenSideAsync<AdresEdit>("Popraw adres",
+            new Dictionary<string, object?> { ["Model"] = kopia, ["Typy"] = typy }, GetSideDialogOptions());
+
+        if (result is DaneFirmaAdresDto zapis)
+        {
+            var odpowiedz = await _daneFirmaAdresService.Update(zapis.fadID, zapis);
+            ShowResponse(odpowiedz.Code, "Zapisano zmiany.", odpowiedz.Message);
+            await LoadData();
+        }
+    }
+
+    private async Task DeleteSelectedRow()
+    {
+        if (selected == null)
+        {
+            return;
+        }
+
+        var potwierdzenie = await _dialogService.Confirm($"Usunąć adres „{selected.adrMiejscowoscNazwa}, {selected.adrUlica} {selected.adrDom}”?", "Usuń adres",
+            new ConfirmOptions { OkButtonText = "Usuń", CancelButtonText = "Nie", WrapperCssClass = "administrator-confirm-wrapper" });
+
+        if (potwierdzenie != true)
+        {
+            return;
+        }
+
+        var odpowiedz = await _daneFirmaAdresService.Delete(selected.fadID);
+        ShowResponse(odpowiedz.Code, "Usunięto adres.", odpowiedz.Message);
+        await LoadData();
+    }
+
+    private void ShowResponse(int code, string successMessage, string? errorMessage)
+    {
+        if (code >= 200 && code < 300)
+        {
+            _notificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = "Gotowe", Detail = successMessage, Duration = 5000 });
+        }
+        else
+        {
+            _notificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Błąd", Detail = errorMessage ?? "Operacja nie powiodła się.", Duration = 8000 });
+        }
+    }
+
+    private static SideDialogOptions GetSideDialogOptions()
+    {
+        return new SideDialogOptions { Position = DialogPosition.Right, Width = "60%", ShowMask = true, CloseDialogOnOverlayClick = false };
+    }
+}

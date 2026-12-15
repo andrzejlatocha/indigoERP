@@ -1,0 +1,45 @@
+﻿@using indigoERP.Domain.Dtos._Slownik
+
+@inject DialogService _dialogService
+
+<RadzenStack Gap="0.75rem" Class="p-3">
+    <RadzenFormField Text="Typ kontaktu" Style="width:100%">
+        <RadzenDropDown Data="@Typy" TextProperty="tkoOpis" ValueProperty="tkoID" TValue="int" @bind-Value="@Model.kntTypKontaktID" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Kontakt (np. adres e-mail, numer telefonu)" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.kntKontakt" MaxLength="100" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Maska" Style="width:100%">
+        <RadzenTextBox @bind-Value="@Model.kntMaska" MaxLength="100" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenFormField Text="Uwagi" Style="width:100%">
+        <RadzenTextArea @bind-Value="@Model.kntUwaga" Rows="3" MaxLength="500" Style="width:100%" />
+    </RadzenFormField>
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
+        <RadzenButton Text="Zapisz" Icon="save" ButtonStyle="ButtonStyle.Primary" Click="@Save" />
+        <RadzenButton Text="Anuluj" Icon="cancel" ButtonStyle="ButtonStyle.Light" Click="@Cancel" />
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    [Parameter]
+    public DaneFirmaKontaktDto Model { get; set; } = new();
+
+    [Parameter]
+    public List<TypKontaktLookupDto> Typy { get; set; } = new();
+
+    private void Save()
+    {
+        if (Model.kntTypKontaktID <= 0 || string.IsNullOrWhiteSpace(Model.kntKontakt))
+        {
+            return;
+        }
+
+        _dialogService.CloseSide(Model);
+    }
+
+    private void Cancel()
+    {
+        _dialogService.CloseSide(null);
+    }
+}

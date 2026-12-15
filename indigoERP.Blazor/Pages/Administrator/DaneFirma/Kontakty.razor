@@ -1,0 +1,157 @@
+﻿@page "/administrator/danefirma/kontakty/{StfID:int}"
+<PageTitle>Kontakty firmy - indigoERP</PageTitle>
+@attribute [Authorize(Roles = "HCZ-indigoERP-Administrator")]
+
+@using indigoERP.Domain.Dtos._Slownik
+@using indigoERP.Service.Interfaces._Slownik
+
+@inject IDaneFirmaKontaktService _daneFirmaKontaktService
+@inject DialogService _dialogService
+@inject NotificationService _notificationService
+@inject NavigationManager _navigationManager
+
+<div class="administrator-index-page">
+<div class="row w-100 ms-1 pt-2">
+    <div class="col-12">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+            <RadzenButton Text="Wróć do firm" Icon="arrow_back" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Click="@Wroc" />
+            <RadzenButton Text="Dodaj kontakt" Icon="add_circle" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary" Click="@InsertRow" />
+            <RadzenButton Text="Popraw" Icon="edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Secondary" Click="@EditSelectedRow" Disabled="@(selected == null)" />
+            <RadzenButton Text="Usuń" Icon="delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Click="@DeleteSelectedRow" Disabled="@(selected == null)" />
+        </RadzenStack>
+    </div>
+</div>
+
+<div class="row w-100 mt-2 ms-1 me-2 administrator-grid-row">
+    <div class="col-12 administrator-grid-column">
+        @if (data == null)
+        {
+            <Load />
+        }
+        else
+        {
+            <RadzenDataGridApp Data="@data" TItem="DaneFirmaKontaktDto" AllowAlternatingRows="false" AllowFiltering="true"
+                               FilterMode="FilterMode.Simple" AllowSorting="true" PageSize="10" AllowPaging="true"
+                               Density="Density.Compact" Class="administrator-grid" SelectionMode="DataGridSelectionMode.Single"
+                               @bind-Value="@selectedItems" RowDoubleClick="@OnRowDoubleClick"
+                               FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" LogicalFilterOperator="LogicalFilterOperator.And">
+                <Columns>
+                    <RadzenDataGridColumn TItem="DaneFirmaKontaktDto" Property="kntTypOpis" Title="Typ" Width="180px" />
+                    <RadzenDataGridColumn TItem="DaneFirmaKontaktDto" Property="kntKontakt" Title="Kontakt" />
+                    <RadzenDataGridColumn TItem="DaneFirmaKontaktDto" Property="kntMaska" Title="Maska" Width="180px" />
+                    <RadzenDataGridColumn TItem="DaneFirmaKontaktDto" Property="kntUwaga" Title="Uwagi" />
+                </Columns>
+            </RadzenDataGridApp>
+        }
+    </div>
+</div>
+</div>
+
+@code {
+    [Parameter]
+    public int StfID { get; set; }
+
+    private List<DaneFirmaKontaktDto>? data;
+    private List<TypKontaktLookupDto> typy = new();
+    private IList<DaneFirmaKontaktDto> selectedItems = new List<DaneFirmaKontaktDto>();
+    private DaneFirmaKontaktDto? selected => selectedItems.FirstOrDefault();
+
+    protected override async Task OnInitializedAsync()
+    {
+        typy = (await _daneFirmaKontaktService.SelectTypKontaktLookup()).ToList();
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        data = (await _daneFirmaKontaktService.SelectByFirma(StfID)).ToList();
+    }
+
+    private void Wroc()
+    {
+        _navigationManager.NavigateTo("/administrator/danefirma");
+    }
+
+    private async Task InsertRow()
+    {
+        var nowy = new DaneFirmaKontaktDto { fkoDaneFirmaID = StfID };
+        var result = await _dialogService.OpenSideAsync<KontaktEdit>("Nowy kontakt",
+            new Dictionary<string, object?> { ["Model"] = nowy, ["Typy"] = typy }, GetSideDialogOptions());
+
+        if (result is DaneFirmaKontaktDto zapis)
+        {
+            var odpowiedz = await _daneFirmaKontaktService.Insert(zapis);
+            ShowResponse(odpowiedz.Code, "Dodano kontakt.", odpowiedz.Message);
+            await LoadData();
+        }
+    }
+
+    private async Task EditSelectedRow()
+    {
+        if (selected != null)
+        {
+            await EditRow(selected);
+        }
+    }
+
+    private async Task OnRowDoubleClick(DataGridRowMouseEventArgs<DaneFirmaKontaktDto> args)
+    {
+        await EditRow(args.Data);
+    }
+
+    private async Task EditRow(DaneFirmaKontaktDto kontakt)
+    {
+        var kopia = new DaneFirmaKontaktDto
+        {
+            fkoID = kontakt.fkoID, fkoDaneFirmaID = kontakt.fkoDaneFirmaID, kntID = kontakt.kntID,
+            kntTypKontaktID = kontakt.kntTypKontaktID, kntTypOpis = kontakt.kntTypOpis, kntKontakt = kontakt.kntKontakt,
+            kntMaska = kontakt.kntMaska, kntUwaga = kontakt.kntUwaga
+        };
+        var result = await _dialogService.OpenSideAsync<KontaktEdit>("Popraw kontakt",
+            new Dictionary<string, object?> { ["Model"] = kopia, ["Typy"] = typy }, GetSideDialogOptions());
+
+        if (result is DaneFirmaKontaktDto zapis)
+        {
+            var odpowiedz = await _daneFirmaKontaktService.Update(zapis.fkoID, zapis);
+            ShowResponse(odpowiedz.Code, "Zapisano zmiany.", odpowiedz.Message);
+            await LoadData();
+        }
+    }
+
+    private async Task DeleteSelectedRow()
+    {
+        if (selected == null)
+        {
+            return;
+        }
+
+        var potwierdzenie = await _dialogService.Confirm($"Usunąć kontakt „{selected.kntKontakt}”?", "Usuń kontakt",
+            new ConfirmOptions { OkButtonText = "Usuń", CancelButtonText = "Nie", WrapperCssClass = "administrator-confirm-wrapper" });
+
+        if (potwierdzenie != true)
+        {
+            return;
+        }
+
+        var odpowiedz = await _daneFirmaKontaktService.Delete(selected.fkoID);
+        ShowResponse(odpowiedz.Code, "Usunięto kontakt.", odpowiedz.Message);
+        await LoadData();
+    }
+
+    private void ShowResponse(int code, string successMessage, string? errorMessage)
+    {
+        if (code >= 200 && code < 300)
+        {
+            _notificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = "Gotowe", Detail = successMessage, Duration = 5000 });
+        }
+        else
+        {
+            _notificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Błąd", Detail = errorMessage ?? "Operacja nie powiodła się.", Duration = 8000 });
+        }
+    }
+
+    private static SideDialogOptions GetSideDialogOptions()
+    {
+        return new SideDialogOptions { Position = DialogPosition.Right, Width = "60%", ShowMask = true, CloseDialogOnOverlayClick = false };
+    }
+}
