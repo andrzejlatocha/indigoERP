@@ -1,3 +1,12 @@
+## 2026-12-16 — Dane z MS365 (użytkownicy): postęp, potwierdzenie zapisu, odświeżenie po zatwierdzeniu
+
+- **Zgłoszenie:** w oknie „Dane z MS365” brak okna postępu w czasie analizy i zapisu; po zamknięciu okna slide nie widać toastu z potwierdzeniem; ponowne otwarcie pokazuje te same rekordy (nie było wiadomo, czy zapis się wykonał).
+- **Zmiana Blazor:** `Pages/Administrator/Uzytkownik/Index.razor` — przycisk „Dane z MS365” (nazwa poprawiona), wskaźnik postępu przy analizie, toast potwierdzenia wyświetlany po zamknięciu okna (z wyniku zwróconego przez okno), odświeżenie listy. `UzytkownikDaneGraph.razor` — pasek postępu w czasie zapisu, panel z wynikiem (liczba zapisanych rekordów, pominięte z powodem) bez automatycznego zamykania okna, po zapisie ponowne wczytanie różnic; „Zamknij” zwraca wynik zapisu.
+- **Zmiana API:** `UzytkownikController.UpdateDaneGraph` zwraca `zapisano` (liczba rekordów faktycznie zapisanych przez `SaveChangesAsync`). Błąd zapisu w indigoERP po wcześniejszej zmianie w epicaHR zwraca 500 z listą użytkowników, których adres zmieniono już w epicaHR, zamiast połykać wyjątek.
+- **Model:** `UzytkownikEmailGraphWynikModel.zapisano`.
+- **Weryfikacja:** `indigoERP.Api.Tests` 169/169 (test `Update_applies_only_changes…` sprawdza `zapisano`), `indigoERP.Blazor.Tests` 41/41.
+- **Status wdrożenia:** tylko developer. Brak potwierdzenia przyczyny „te same rekordy” bez odtworzenia na produkcji (logi nie pokazują błędów zapisu z 16.12).
+
 ## 2026-12-15 — adres pozycji „Serwer testowy” w menu nagłówka
 
 - **Zgłoszenie:** pozycja menu ma prowadzić na główny adres `https://test.hcz.com.pl`, a nie na `https://test.hcz.com.pl/indigoERP/`.

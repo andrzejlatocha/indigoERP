@@ -81,6 +81,7 @@ namespace indigoERP.Api.Controllers._Administrator
             UzytkownikEmailGraphZatwierdzModel model, CancellationToken cancellationToken)
         {
             var wynik = new UzytkownikEmailGraphWynikModel();
+            var zapisanoWEpicaHr = new List<string>();
 
             if (model?.zmiany == null || model.zmiany.Count == 0)
             {
@@ -132,6 +133,8 @@ namespace indigoERP.Api.Controllers._Administrator
                         wynik.komunikaty.Add($"{u.usrNazwa}: nie zapisano w epicaHR - {blad}");
                         continue;
                     }
+
+                    zapisanoWEpicaHr.Add(u.usrNazwa);
                 }
 
                 switch (pozycja.akcja)
@@ -151,7 +154,19 @@ namespace indigoERP.Api.Controllers._Administrator
                 }
             }
 
-            await _context.SaveChangesAsync(cancellationToken);
+            try
+            {
+                wynik.zapisano = await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex)
+            {
+                // Adres w epicaHR mógł już zostać zmieniony, a indigoERP nie - komunikat musi to pokazać, żeby ponowić analizę.
+                var epica = zapisanoWEpicaHr.Count > 0 ? string.Join(", ", zapisanoWEpicaHr) : "brak";
+
+                return Problem(
+                    $"Nie zapisano zmian w indigoERP ({ex.GetBaseException().Message}). Adresy już zmienione w epicaHR: {epica}. Ponów analizę.",
+                    statusCode: StatusCodes.Status500InternalServerError);
+            }
 
             return wynik;
         }
