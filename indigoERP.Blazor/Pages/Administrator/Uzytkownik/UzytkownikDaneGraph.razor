@@ -6,6 +6,24 @@
 @inject NotificationService _notificationService
 
 <RadzenStack Gap="0.75rem" Class="administrator-user-groups p-3">
+    @if (busy)
+    {
+        <div>
+            <div class="mb-1">Trwa zapis zmian w epicaHR i indigoERP. Nie zamykaj okna, to może potrwać chwilę...</div>
+            <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" Style="height:8px" />
+        </div>
+    }
+    @if (wynikZapisu != null)
+    {
+        <RadzenAlert AlertStyle="@(wynikZapisu.pominieto > 0 ? AlertStyle.Warning : AlertStyle.Success)" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+            <strong>Zapisano w indigoERP: @wynikZapisu.zapisano rekordów.</strong>
+            Dodano: @wynikZapisu.dodano, poprawiono: @wynikZapisu.poprawiono, usunięto: @wynikZapisu.usunieto, pominięto: @wynikZapisu.pominieto.
+            @foreach (var komunikat in wynikZapisu.komunikaty)
+            {
+                <div>@komunikat</div>
+            }
+        </RadzenAlert>
+    }
     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
         <RadzenButton Text="@($"Zatwierdź ({SelectedCount})")" Icon="check_circle" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Success"
                       Click="@Zatwierdz" Disabled="@(SelectedCount == 0 || busy)" />
@@ -57,6 +75,7 @@
 @code {
     private readonly HashSet<int> selected = new();
     private bool busy;
+    private UzytkownikEmailGraphWynikModel? wynikZapisu;
 
     [Parameter]
     public List<UzytkownikEmailGraphModel> Dane { get; set; } = new();
@@ -138,6 +157,7 @@
         }
 
         busy = true;
+        StateHasChanged();
 
         try
         {
@@ -146,16 +166,26 @@
 
             if (response.Code < 200 || response.Code >= 300 || wynik == null)
             {
-                Notify(NotificationSeverity.Error, "Błąd", response.Message ?? "Nie udało się zapisać zmian.");
+                wynikZapisu = null;
+                _notificationService.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Error, Summary = "Błąd", Duration = 8000,
+                    Detail = response.Message ?? "Nie udało się zapisać zmian."
+                });
                 return;
             }
 
-            var podsumowanie = $"Dodano: {wynik.dodano}, poprawiono: {wynik.poprawiono}, usunięto: {wynik.usunieto}, pominięto: {wynik.pominieto}.";
-            var szczegoly = wynik.komunikaty.Count > 0 ? " " + string.Join(" ", wynik.komunikaty.Take(3)) : string.Empty;
-            Notify(wynik.pominieto > 0 ? NotificationSeverity.Warning : NotificationSeverity.Success, "Zapisano", podsumowanie + szczegoly);
+            wynikZapisu = wynik;
 
-            // Zapis zakończony: zamykamy okno slide; lista na stronie odświeża się po zamknięciu.
-            _dialogService.CloseSide(true);
+            // Dane po zapisie wczytujemy od nowa: zapisane pozycje znikają z listy, a pozostałe pokazują stan z bazy.
+            var (odswiezenie, nowe) = await _uzytkownikService.SelectDaneGraph();
+
+            if (odswiezenie.Code >= 200 && odswiezenie.Code < 300)
+            {
+                Dane = nowe.ToList();
+            }
+
+            selected.Clear();
         }
         finally
         {
@@ -163,13 +193,9 @@
         }
     }
 
-    private void Notify(NotificationSeverity severity, string summary, string detail)
-    {
-        _notificationService.Notify(new NotificationMessage { Severity = severity, Summary = summary, Detail = detail, Duration = 8000 });
-    }
-
     private void Close()
     {
-        _dialogService.CloseSide(null);
+        // Wynik zapisu wracamy do strony listy, która pokazuje potwierdzenie i odświeża dane.
+        _dialogService.CloseSide(wynikZapisu);
     }
 }

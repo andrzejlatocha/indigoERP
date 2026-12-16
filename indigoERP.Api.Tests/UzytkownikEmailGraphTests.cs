@@ -126,6 +126,7 @@ public sealed class UzytkownikEmailGraphTests
         Assert.Equal(1, wynik.usunieto);
         Assert.Equal(0, wynik.poprawiono);
         Assert.Equal(1, wynik.pominieto);
+        Assert.Equal(2, wynik.zapisano);
         Assert.Equal("jan.kowalski@huta-czestochowa.pl", (await context.Uzytkownik.FindAsync(1))!.usrEmail);
         Assert.Equal(string.Empty, (await context.Uzytkownik.FindAsync(2))!.usrEmail);
         Assert.Equal("stary@huta-czestochowa.pl", (await context.Uzytkownik.FindAsync(3))!.usrEmail);

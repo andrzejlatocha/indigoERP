@@ -21,6 +21,9 @@
         public int usunieto { get; set; }
         public int pominieto { get; set; }
 
+        /// <summary>Liczba rekordów Uzytkownik faktycznie zapisanych w indigoERP (potwierdzenie zapisu).</summary>
+        public int zapisano { get; set; }
+
         /// <summary>Powody pominięcia (np. dane zmieniły się od czasu podglądu).</summary>
         public List<string> komunikaty { get; set; } = new();
     }

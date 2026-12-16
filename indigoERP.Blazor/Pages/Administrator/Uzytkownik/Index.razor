@@ -5,6 +5,8 @@
 
 @using indigoERP.Domain.Dtos._Administrator
 @using indigoERP.Domain.Enumerators._Administrator
+@using indigoERP.Domain.Models._Administrator
+@using indigoERP.Domain.Models._Wspolne
 @using indigoERP.Domain.ViewModels._Autoryzacja
 @using indigoERP.Service.Interfaces._Administrator
 @using System.Globalization
@@ -29,8 +31,14 @@
                           Click="@ShowRolesForSelectedUser" Disabled="@(!HasSelectedUser)" />
             <RadzenButton Text="Odblokuj logowanie" Icon="lock_open" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Warning"
                           Click="@OdblokujLogowanieSelectedUser" Disabled="@(SelectedUser?.usrZablokowanyLogowaniem != true)" />
-            <RadzenButton Text="Dane z M365" Icon="cloud_download" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Secondary"
-                          Click="@ShowDaneGraph" />
+            <RadzenButton Text="Dane z MS365" Icon="cloud_download" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Secondary"
+                          Click="@ShowDaneGraph" Disabled="@daneGraphBusy" />
+            @if (daneGraphBusy)
+            {
+                <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small"
+                                           Style="width:24px;height:24px" />
+                <span>Trwa analiza adresów w MS365...</span>
+            }
         </RadzenStack>
     </div>
     <div class="col-4">
@@ -162,6 +170,7 @@
     private IList<UzytkownikViewModel> selectedItems = new List<UzytkownikViewModel>();
     private List<UzytkownikViewModel>? data;
     private bool ladowanie;
+    private bool daneGraphBusy;
     private List<PracownikEnumerator> employeeLookup = new();
     private int valStatus;
     private readonly List<string> statusValues = new() { "2", "1", "*" };
@@ -421,18 +430,34 @@
             return;
         }
 
-        var (response, dane) = await _uzytkownikService.SelectDaneGraph();
+        daneGraphBusy = true;
+        StateHasChanged();
 
-        if (response.Code < 200 || response.Code >= 300)
+        var analiza = await _uzytkownikService.SelectDaneGraph();
+        daneGraphBusy = false;
+
+        if (analiza.Response.Code < 200 || analiza.Response.Code >= 300)
         {
-            ShowResponse(response.Code, string.Empty, response.Message);
+            ShowResponse(analiza.Response.Code, string.Empty, analiza.Response.Message);
             return;
         }
 
-        await _dialogService.OpenSideAsync<UzytkownikDaneGraph>(
+        var wynik = await _dialogService.OpenSideAsync<UzytkownikDaneGraph>(
             "Różnice adresów e-mail: indigoERP a Microsoft 365",
-            new Dictionary<string, object?> { ["Dane"] = dane.ToList() },
+            new Dictionary<string, object?> { ["Dane"] = analiza.Dane.ToList() },
             GetWideRelationSideDialogOptions("80%"));
+
+        // Potwierdzenie zapisu pokazujemy po zamknięciu okna (toast z tej strony), nie z wnętrza okna slide.
+        if (wynik is UzytkownikEmailGraphWynikModel zapisany)
+        {
+            _notificationService.Notify(new NotificationMessage
+            {
+                Severity = zapisany.pominieto > 0 ? NotificationSeverity.Warning : NotificationSeverity.Success,
+                Summary = "Zapisano w MS365 / indigoERP",
+                Detail = $"Zapisano w indigoERP: {zapisany.zapisano}. Dodano: {zapisany.dodano}, poprawiono: {zapisany.poprawiono}, usunięto: {zapisany.usunieto}, pominięto: {zapisany.pominieto}.",
+                Duration = 8000
+            });
+        }
 
         // Po zamknięciu okna odświeżamy listę (zatwierdzone zmiany zmieniają adresy e-mail).
         await LoadData();
