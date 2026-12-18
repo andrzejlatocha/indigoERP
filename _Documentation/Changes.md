@@ -1,3 +1,11 @@
+﻿## 2026-12-18 — wdrożenie developer na DEIMOS, wersja 3.26.1218.11481
+
+- **Zakres:** developer (commity od 2026-11-25 do 2026-12-16, w tym integracja Zapisz, dane firmy, pozycja Serwer testowy, poprawki MS365) zbudowany z czystego eksportu commita (`git archive developer`), bez niezacommitowanych zmian innych wątków.
+- **Wersja:** `3.26.1218.11481` w API i Blazor (poprzednio 3.26.1215.11477 w repo, na DEIMOS 3.26.1216.11479).
+- **Weryfikacja:** `indigoERP.Api.Tests` 147/147, `indigoERP.Blazor.Tests` 41/41, `indigoERP.Services.Tests` 17/17 (eksport). Po wdrożeniu brak nowych błędów w logach API i Blazor.
+- **Status wdrożenia:** DEIMOS — wdrożone (Blazor i API, cykl `_app_offline`). CERES — nie wdrożony w tej wersji.
+- **Uwaga:** `global.json` w developer ma BOM; przy eksporcie `git archive` `dotnet test` nie widzi runnera MTP (błąd VSTest). W eksporcie usunięto BOM; w repozytorium do poprawy.
+
 ## 2026-12-16 — Dane z MS365 (użytkownicy): postęp, potwierdzenie zapisu, odświeżenie po zatwierdzeniu
 
 - **Zgłoszenie:** w oknie „Dane z MS365” brak okna postępu w czasie analizy i zapisu; po zamknięciu okna slide nie widać toastu z potwierdzeniem; ponowne otwarcie pokazuje te same rekordy (nie było wiadomo, czy zapis się wykonał).
@@ -47,6 +55,12 @@
 - **Status wdrożenia:** commit na `developer`, cherry-pick na `master`, publikacja Blazora i API na DEIMOS (cykl `app_offline`, wersja 3.26.1128.11455).
 - **Weryfikacja:** build Blazor 0 błędów; testy: Api 131/131, Blazor 41/41, Services 17/17, Worker 46/46. Brak testu wizualnego w przeglądarce (strona wymaga logowania SSO i API).
 - **Testy:** `WiadomoscPublicznaPageTests` (bUnit): Szczegóły (adresaci, status, zakres, załączniki), zaznaczanie i podświetlanie wiersza, aktywność przycisków panelu wg statusu, okno Szczegóły.
+## 2026-11-27 - Kontakt: poprawna trasa usuwania (DELETE)
+
+- **Zgłoszenie:** `KontaktController.Delete` miał trasę `{id}`, a parametr metody to `kntID`, więc DELETE nie wiązał identyfikatora. Potrzebne do odpinania kontaktów z synchronizacji epicaHR i kaizenITSM.
+- **Zmiana:** `indigoERP.Api/Controllers/Wspolne/KontaktController.cs`: `[HttpDelete("{kntID}")]`. Test `indigoERP.Api.Tests/KontaktControllerRouteTests.cs`. Wersja `3.26.1127.11455`.
+- **Status wdrożenia:** wdrożone na DEIMOS 2026-11-27 (tryb offline do 20:45, kopia `appsettings.json.prod-backup-20261127`, robocopy /MIR z wykluczeniami). Kontakt/Get zwraca 200.
+- **Weryfikacja:** build API 0 błędów, testy API 131/131.
 
 ## 2026-11-27 - Logowanie SSO: timeout bazy zamiast 404 i błąd gateway bez 500 (wersja 3.26.1127.11454)
 
@@ -59,6 +73,14 @@
 - **Status wdrożenia:** commit na `developer`, merge do `master`, publikacja API i Blazora na DEIMOS (cykl `app_offline`, pule `indigoERP` i `indigoERP.Api`). Wykonał Claude na polecenie Andrzeja.
 - **Weryfikacja:** testy na eksporcie `master`: indigoERP.Api.Tests 130/130, indigoERP.Blazor.Tests 34/34. Po wdrożeniu: `https://app.hcz.com.pl/indigoERP/` zwraca 401, API `/Api/` zwraca 404.
 - **Luki:** brak testu jednostkowego dla ścieżki 503 w `GetSso` i dla claimu `ssoFailureStatusCode` (wymaga mocka `ILoginService`).
+
+## 2026-11-26 - Wersja .NET 11 i DevExpress 26.2.2-beta
+
+- **Zgłoszenie:** przejście na .NET 11 i DevExpress 26.2.2. Stabilna 26.2.2 nie jest dostępna na nuget.org, użyto 26.2.2-beta.
+- **Zmiana:** `TargetFramework` na `net11.0` (`net11.0-windows` dla projektów Windows), pakiety `Microsoft.*` na 11.0.0, pakiety `DevExpress*` na 26.2.2-beta w plikach `.csproj`.
+- **Status wdrożenia:** zacommitowane na `developer`. Nie wdrożone.
+- **Weryfikacja:** Nie budowano w tej zmianie (tylko wersje w csproj); do sprawdzenia przed publikacją.
+
 ## 2026-11-25 - Publikacja Blazor 3.26.1125.11452 (DEIMOS): stopka jak w cerberTMS
 
 - **Zgłoszenie:** wysokość stopki w indigoERP odbiegała od standardu (cerberTMS): globalny `.footer` z `site.css` ustawiał linię 60 px.
@@ -70,6 +92,18 @@
 - **Uwaga:** `/MIR` usunął z DEIMOS plik `wwwroot/images/aplikacja/kalahariTOL.png` (nieśledzony w git, nieużywany w `master`). Plik zostaje lokalnie w drzewie roboczym.
 - **Luki:** brak testu wizualnego stopki (zmiana tylko CSS).
 
+## 2026-11-24 — logi Workera do C:\Services\logs
+
+- **Zgłoszenie:** wszystkie Workery zapisują logi do wspólnego katalogu C:\Services\logs\{projekt}.Worker.
+- **Zmiana:** appsettings.json, sekcja Logging:FilePath: z C:\inetpub\logs\{projekt}.Worker na C:\Services\logs\{projekt}.Worker.
+- **Status wdrożenia:** zmiana w konfiguracji, niewdrożona. Na serwerze trzeba utworzyć katalog C:\Services\logs i nadać prawo zapisu kontu usługi Workera.
+- **Weryfikacja:** brak odwołań do inetpub w Workerach (sprawdzone wyszukiwaniem).
+## 2026-11-23 — komponent ThinkingDotsSquare (animacja „myślenia”)
+
+- **Zgłoszenie:** wspólny wskaźnik ładowania z wzorca (4 kropki w kwadracie, potem losowo 3 kropki).
+- **Zmiana:** dodano Components/Shared/ThinkingDotsSquare.razor i .css. Istniejący komponent ThinkingDots nie został zmieniony. Źródło: U:\_Projekty\Wzory\Komponenty\ThinkingDots\.
+- **Status wdrożenia:** zmiana w kodzie, niewdrożona.
+- **Weryfikacja:** przebudowa projektu (0 błędów).
 ## 2026-11-22 - Worker na JAPET: anulowanie statusem 6 i wspólne terminy harmonogramu
 
 - **Zgłoszenie:** wdrożenie zmian Workera z `eb5087c` (merge `0828e22`, master `f715e00`) na JAPET; od wdrożenia 16.11 Worker nie był aktualizowany.
