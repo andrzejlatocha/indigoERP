@@ -1,3 +1,11 @@
+## 2026-12-18 — wdrożenie developer na DEIMOS, wersja 3.26.1218.11481
+
+- **Zakres:** developer (commity od 2026-11-25 do 2026-12-16, w tym integracja Zapisz, dane firmy, pozycja Serwer testowy, poprawki MS365) zbudowany z czystego eksportu commita (`git archive developer`), bez niezacommitowanych zmian innych wątków.
+- **Wersja:** `3.26.1218.11481` w API i Blazor (poprzednio 3.26.1215.11477 w repo, na DEIMOS 3.26.1216.11479).
+- **Weryfikacja:** `indigoERP.Api.Tests` 147/147, `indigoERP.Blazor.Tests` 41/41, `indigoERP.Services.Tests` 17/17 (eksport). Po wdrożeniu brak nowych błędów w logach API i Blazor.
+- **Status wdrożenia:** DEIMOS — wdrożone (Blazor i API, cykl `_app_offline`). CERES — nie wdrożony w tej wersji.
+- **Uwaga:** `global.json` w developer ma BOM; przy eksporcie `git archive` `dotnet test` nie widzi runnera MTP (błąd VSTest). W eksporcie usunięto BOM; w repozytorium do poprawy.
+
 ## 2026-12-16 — Dane z MS365 (użytkownicy): postęp, potwierdzenie zapisu, odświeżenie po zatwierdzeniu
 
 - **Zgłoszenie:** w oknie „Dane z MS365” brak okna postępu w czasie analizy i zapisu; po zamknięciu okna slide nie widać toastu z potwierdzeniem; ponowne otwarcie pokazuje te same rekordy (nie było wiadomo, czy zapis się wykonał).
